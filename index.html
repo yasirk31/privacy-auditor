@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Redactor — Shadow AI Privacy Auditor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#E7EAED; --panel:#FBFCFD; --panel-2:#F1F3F6;
+    --ink:#16181D; --ink-2:#565C66; --ink-3:#828A94;
+    --line:#D2D7DD; --line-2:#E2E6EA;
+    --accent:#2B3A8C; --accent-ink:#1E2A6B;
+    --crit:#C42B3A; --high:#C86A24; --med:#A88400; --low:#4B6C8A;
+    --safe:#2E7D57;
+    --crit-bg:#FBE9EB; --high-bg:#FBF0E4; --med-bg:#F8F2DC; --low-bg:#E9F0F5; --safe-bg:#E4F1EA;
+    --shadow:0 1px 2px rgba(20,24,33,.05), 0 8px 28px rgba(20,24,33,.06);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 85% -10%, #EEF1F4 0%, transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 22px 80px}
+
+  /* ---------- Header ---------- */
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .mark{
+    width:46px;height:46px;border-radius:11px;background:var(--ink);position:relative;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .mark .l1,.mark .l2,.mark .l3{height:4px;border-radius:2px;background:#EDEFF2;margin:2.5px 0}
+  .mark .l1{width:22px}
+  .mark .l2{width:14px;background:var(--crit)}
+  .mark .l3{width:18px}
+  .brand h1{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:22px;letter-spacing:-.02em;margin:0}
+  .brand p{margin:1px 0 0;font-size:12.5px;color:var(--ink-2);font-family:"IBM Plex Mono",monospace}
+  .oncdevice{
+    display:inline-flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);
+    padding:9px 14px;border-radius:999px;font-size:12.5px;color:var(--ink-2);box-shadow:var(--shadow);
+    font-family:"IBM Plex Mono",monospace;
+  }
+  .oncdevice .dot{width:8px;height:8px;border-radius:50%;background:var(--safe);box-shadow:0 0 0 4px var(--safe-bg);}
+  .oncdevice b{color:var(--ink);font-weight:600}
+
+  /* ---------- Layout ---------- */
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line-2)}
+  .card .hd h2{font-family:"Space Grotesk",sans-serif;font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em}
+  .card .hd .sub{font-size:11.5px;color:var(--ink-3);font-family:"IBM Plex Mono",monospace}
+  .card .bd{padding:18px}
+
+  /* ---------- Input ---------- */
+  .toolrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  select,button{font-family:inherit}
+  select{
+    appearance:none;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+    padding:8px 30px 8px 12px;border-radius:9px;font-size:13px;cursor:pointer;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5L6 7.5L9 4.5' stroke='%23565C66' stroke-width='1.4' fill='none' stroke-linecap='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 10px center;
+  }
+  textarea{
+    width:100%;min-height:230px;resize:vertical;border:1px solid var(--line);border-radius:11px;
+    padding:14px 15px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.65;color:var(--ink);
+    background:var(--panel-2);outline:none;transition:border-color .15s, box-shadow .15s;
+  }
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,58,140,.12);background:#fff}
+  .btn{
+    border:1px solid transparent;border-radius:10px;padding:10px 16px;font-size:13.5px;font-weight:600;
+    cursor:pointer;transition:transform .06s, background .15s, box-shadow .15s;display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(43,58,140,.28)}
+  .btn.primary:hover{background:var(--accent-ink)}
+  .btn.ghost{background:var(--panel-2);color:var(--ink);border-color:var(--line)}
+  .btn.ghost:hover{background:#EAEDF1}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .actions{display:flex;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .count{margin-left:auto;font-size:12px;color:var(--ink-3);font-family:"IBM Plex Mono",monospace;align-self:center}
+
+  /* ---------- Score gauge ---------- */
+  .scorewrap{display:flex;align-items:center;gap:16px}
+  .gauge{position:relative;width:96px;height:96px;flex:0 0 auto}
+  .gauge svg{transform:rotate(-90deg)}
+  .gauge .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge .val b{font-family:"Space Grotesk",sans-serif;font-size:26px;font-weight:700;line-height:1}
+  .gauge .val span{font-size:9.5px;color:var(--ink-3);font-family:"IBM Plex Mono",monospace;letter-spacing:.05em;margin-top:2px}
+  .scoretext h3{margin:0 0 2px;font-family:"Space Grotesk",sans-serif;font-size:17px;font-weight:600}
+  .scoretext p{margin:0;font-size:12.5px;color:var(--ink-2)}
+  .tally{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+  .chip{font-size:11px;font-family:"IBM Plex Mono",monospace;padding:3px 8px;border-radius:999px;border:1px solid var(--line-2)}
+  .chip b{font-weight:600}
+
+  /* ---------- Findings ---------- */
+  .findings{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+  .finding{border:1px solid var(--line-2);border-radius:11px;padding:11px 12px;background:var(--panel);transition:border-color .15s}
+  .finding.kept{opacity:.62}
+  .finding .frow{display:flex;align-items:flex-start;gap:10px}
+  .sevpill{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:3px 7px;border-radius:6px;font-family:"IBM Plex Mono",monospace;white-space:nowrap;margin-top:1px}
+  .sev-crit .sevpill,.sevpill.crit{color:var(--crit);background:var(--crit-bg)}
+  .sev-high .sevpill,.sevpill.high{color:var(--high);background:var(--high-bg)}
+  .sev-med .sevpill,.sevpill.med{color:var(--med);background:var(--med-bg)}
+  .sev-low .sevpill,.sevpill.low{color:var(--low);background:var(--low-bg)}
+  .finding .meta{flex:1;min-width:0}
+  .finding .cat{font-size:12.5px;font-weight:600}
+  .finding .snippet{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink);background:var(--panel-2);border:1px solid var(--line-2);padding:2px 7px;border-radius:6px;display:inline-block;margin:5px 0 3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+  .finding .why{font-size:11.5px;color:var(--ink-2);line-height:1.45}
+  .toggle{flex:0 0 auto}
+  .switch{position:relative;display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:11px;color:var(--ink-2);font-family:"IBM Plex Mono",monospace;user-select:none}
+  .switch input{position:absolute;opacity:0;width:0;height:0}
+  .track{width:34px;height:19px;border-radius:999px;background:var(--ink);position:relative;transition:background .18s;flex:0 0 auto}
+  .track::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .18s}
+  .switch input:checked + .track{background:var(--line)}
+  .switch input:checked + .track::after{transform:translateX(15px)}
+
+  .empty{color:var(--ink-3);font-size:13px;text-align:center;padding:26px 10px;font-family:"IBM Plex Mono",monospace}
+
+  /* ---------- Highlighted preview (signature: redaction bars) ---------- */
+  .preview{
+    font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.9;color:var(--ink);
+    white-space:pre-wrap;word-break:break-word;background:var(--panel-2);border:1px solid var(--line-2);
+    border-radius:11px;padding:15px 16px;max-height:340px;overflow:auto;
+  }
+  .hit{position:relative;border-radius:3px;padding:1px 2px;transition:background .15s}
+  .hit.sev-crit{background:var(--crit-bg)} .hit.sev-high{background:var(--high-bg)}
+  .hit.sev-med{background:var(--med-bg)} .hit.sev-low{background:var(--low-bg)}
+  .hit .bar{
+    position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ink);border-radius:3px;
+    animation:swipe .34s cubic-bezier(.5,0,.2,1) forwards;
+  }
+  .hit.revealed .bar{animation:unswipe .3s cubic-bezier(.5,0,.2,1) forwards}
+  @keyframes swipe{from{width:0}to{width:100%}}
+  @keyframes unswipe{from{width:100%}to{width:0}}
+  @media (prefers-reduced-motion:reduce){.hit .bar{animation:none;width:100%}.hit.revealed .bar{animation:none;width:0}}
+
+  /* ---------- Output ---------- */
+  .outbox{
+    font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;
+    background:#0F1116;color:#E6E9EE;border-radius:11px;padding:15px 16px;max-height:300px;overflow:auto;border:1px solid #23262E;
+  }
+  .outbox .tok{color:#8FB4FF;font-weight:500}
+  .copied{color:var(--safe);font-size:12px;font-family:"IBM Plex Mono",monospace;opacity:0;transition:opacity .2s}
+  .copied.show{opacity:1}
+
+  /* ---------- Test suite ---------- */
+  .tests .bd{padding:0}
+  .test{border-top:1px solid var(--line-2);padding:12px 18px;display:flex;align-items:flex-start;gap:12px}
+  .test:first-child{border-top:none}
+  .tstat{width:22px;height:22px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;margin-top:1px}
+  .tstat.pass{background:var(--safe)} .tstat.fail{background:var(--crit)}
+  .test .tmeta{flex:1;min-width:0}
+  .test .tname{font-size:13px;font-weight:600}
+  .test .tin{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-2);margin-top:3px;line-height:1.5}
+  .test .tres{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3);margin-top:4px}
+  .test .tag{display:inline-block;background:var(--panel-2);border:1px solid var(--line-2);border-radius:5px;padding:1px 6px;margin:2px 3px 0 0;font-size:10.5px}
+
+  /* ---------- Custom rules ---------- */
+  .ruleform{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ruleform input[type=text]{flex:1;min-width:120px;border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:var(--panel-2);outline:none;color:var(--ink)}
+  .ruleform input[type=text]:focus{border-color:var(--accent);background:#fff}
+  .rulelist{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+  .rulepill{display:inline-flex;align-items:center;gap:7px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:5px 8px 5px 11px;font-size:11.5px;font-family:"IBM Plex Mono",monospace}
+  .rulepill button{background:none;border:none;color:var(--ink-3);cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+  .rulepill button:hover{color:var(--crit)}
+
+  .foot{margin-top:26px;text-align:center;color:var(--ink-3);font-size:11.5px;font-family:"IBM Plex Mono",monospace;line-height:1.7}
+  details.collapse summary{cursor:pointer;list-style:none}
+  details.collapse summary::-webkit-details-marker{display:none}
+
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><div><div class="l1"></div><div class="l2"></div><div class="l3"></div></div></div>
+      <div>
+        <h1>Redactor</h1>
+        <p>shadow-ai privacy auditor</p>
+      </div>
+    </div>
+    <div class="oncdevice"><span class="dot"></span><span>Runs <b>100% in your browser</b> — text is never sent anywhere</span></div>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT COLUMN -->
+    <div style="display:flex;flex-direction:column;gap:20px">
+
+      <section class="card">
+        <div class="hd">
+          <h2>Paste what you're about to send an AI</h2>
+          <span class="sub">step 1 — input</span>
+        </div>
+        <div class="bd">
+          <div class="toolrow">
+            <select id="exampleSel" aria-label="Load an example">
+              <option value="">Load an example…</option>
+              <option value="0">Support ticket (name, email, phone)</option>
+              <option value="1">Finance record (SSN, card)</option>
+              <option value="2">Config snippet (API key, password)</option>
+              <option value="3">Patient note (medical)</option>
+              <option value="4">HR memo (employee, salary)</option>
+              <option value="5">Confidential project brief</option>
+              <option value="6">Safe text (should stay untouched)</option>
+            </select>
+            <span class="count" id="charCount">0 characters</span>
+          </div>
+          <textarea id="input" placeholder="Type or paste your prompt here…&#10;&#10;Try: My name is Dana Whitfield, reach me at dana.w@acme.io or (617) 555-0184."></textarea>
+          <div class="actions">
+            <button class="btn primary" id="scanBtn">Scan text</button>
+            <button class="btn ghost" id="clearBtn">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="previewCard" style="display:none">
+        <div class="hd">
+          <h2>Highlighted analysis</h2>
+          <span class="sub">step 2 — review</span>
+        </div>
+        <div class="bd">
+          <div class="preview" id="preview"></div>
+        </div>
+      </section>
+
+      <section class="card" id="outputCard" style="display:none">
+        <div class="hd">
+          <h2>Safe, redacted version</h2>
+          <span class="sub">step 3 — copy</span>
+        </div>
+        <div class="bd">
+          <div class="outbox" id="output"></div>
+          <div class="actions">
+            <button class="btn primary" id="copyBtn">Copy safe text</button>
+            <span class="copied" id="copiedMsg">Copied to clipboard</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div style="display:flex;flex-direction:column;gap:20px">
+
+      <section class="card">
+        <div class="hd">
+          <h2>Privacy risk</h2>
+          <span class="sub" id="findCountLabel">no scan yet</span>
+        </div>
+        <div class="bd">
+          <div class="scorewrap">
+            <div class="gauge">
+              <svg width="96" height="96" viewBox="0 0 96 96">
+                <circle cx="48" cy="48" r="40" fill="none" stroke="var(--line-2)" stroke-width="10"/>
+                <circle id="gaugeArc" cx="48" cy="48" r="40" fill="none" stroke="var(--safe)" stroke-width="10"
+                        stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .6s, stroke .4s"/>
+              </svg>
+              <div class="val"><b id="scoreNum">—</b><span>RISK</span></div>
+            </div>
+            <div class="scoretext">
+              <h3 id="scoreLabel">Awaiting scan</h3>
+              <p id="scoreDesc">Paste text and press <b>Scan</b> to audit it.</p>
+              <div class="tally" id="tally"></div>
+            </div>
+          </div>
+
+          <div class="findings" id="findings">
+            <div class="empty">Detected items will appear here.<br>Toggle any item to keep it as-is.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card tests">
+        <div class="hd">
+          <h2>Built-in test suite</h2>
+          <span class="sub" id="testSummary">10 fictional cases</span>
+        </div>
+        <div class="bd" style="padding:15px 18px">
+          <button class="btn ghost" id="runTestsBtn" style="width:100%;justify-content:center">Run 10 test cases</button>
+        </div>
+        <div id="testResults"></div>
+      </section>
+
+      <section class="card">
+        <div class="hd">
+          <h2>Custom rules</h2>
+          <span class="sub">optional</span>
+        </div>
+        <div class="bd">
+          <div class="ruleform">
+            <input type="text" id="ruleTerm" placeholder="word or phrase, e.g. Project Falcon" />
+            <button class="btn ghost" id="addRuleBtn">Add rule</button>
+          </div>
+          <p style="font-size:11.5px;color:var(--ink-3);margin:9px 0 0;font-family:'IBM Plex Mono',monospace">Anything you add is redacted as <b>[CUSTOM]</b> on the next scan.</p>
+          <div class="rulelist" id="ruleList"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <p class="foot">
+    Redactor detects contact info, government &amp; financial IDs, credentials, medical details, employee/client data, and confidential project info.<br>
+    Detection is heuristic and may miss items or over-flag — always review before sharing. No text is transmitted or stored.
+  </p>
+</div>
+
+<script>
+/* =====================================================================
+   Shadow AI Privacy Auditor — detection engine (runs fully client-side)
+   ===================================================================== */
+
+const CATS = {
+  EMAIL:      {label:"Email address",            group:"Contact info",            sev:"high", token:"[EMAIL]",        why:"An email can identify a real person and be linked to accounts."},
+  PHONE:      {label:"Phone number",             group:"Contact info",            sev:"high", token:"[PHONE]",        why:"A phone number is directly identifying and can enable contact or fraud."},
+  NAME:       {label:"Personal name",            group:"Contact info",            sev:"med",  token:"[NAME]",         why:"A person's name identifies an individual and shouldn't be exposed to a public model."},
+  ADDRESS:    {label:"Street address",           group:"Contact info",            sev:"high", token:"[ADDRESS]",      why:"A physical address pinpoints where someone lives or works."},
+  SSN:        {label:"Government ID (SSN)",       group:"Government / financial ID",sev:"crit", token:"[SSN]",          why:"A Social Security / national ID number is highly sensitive and enables identity theft."},
+  CARD:       {label:"Payment card number",      group:"Government / financial ID",sev:"crit", token:"[CARD]",         why:"A valid card number (Luhn-checked) can be used for fraudulent charges."},
+  BANK:       {label:"Bank account / routing",   group:"Government / financial ID",sev:"crit", token:"[BANK_ACCOUNT]",  why:"Account and routing numbers can be used to move money or commit fraud."},
+  IBAN:       {label:"IBAN",                      group:"Government / financial ID",sev:"crit", token:"[IBAN]",         why:"An IBAN identifies a specific bank account internationally."},
+  PASSPORT:   {label:"Passport / license",       group:"Government / financial ID",sev:"crit", token:"[GOV_ID]",       why:"Passport or license numbers are strong identity documents."},
+  APIKEY:     {label:"API key / token",          group:"Credentials",             sev:"crit", token:"[API_KEY]",      why:"A live key grants access to systems and can be abused immediately if leaked."},
+  PASSWORD:   {label:"Password",                 group:"Credentials",             sev:"crit", token:"[PASSWORD]",     why:"A password grants account access and must never be pasted into a public tool."},
+  PRIVKEY:    {label:"Private key",              group:"Credentials",             sev:"crit", token:"[PRIVATE_KEY]",  why:"A private key fully compromises the systems it protects."},
+  MEDICAL:    {label:"Medical information",       group:"Medical / personal",      sev:"high", token:"[MEDICAL_INFO]", why:"Health conditions, diagnoses and records are protected, sensitive personal data."},
+  MRN:        {label:"Medical record number",    group:"Medical / personal",      sev:"crit", token:"[MRN]",          why:"An MRN ties a real patient to their medical file."},
+  EMPID:      {label:"Employee / volunteer ID",  group:"Employee / client data",  sev:"high", token:"[EMPLOYEE_ID]",  why:"Staff or volunteer IDs identify individuals inside an organization."},
+  SALARY:     {label:"Compensation figure",      group:"Employee / client data",  sev:"med",  token:"[COMPENSATION]", why:"Salary and pay details are confidential HR information."},
+  PARTY:      {label:"Named client / volunteer", group:"Employee / client data",  sev:"med",  token:"[PERSON]",       why:"A labelled client, patient or volunteer name exposes a real relationship."},
+  CONF:       {label:"Confidentiality marker",   group:"Confidential project",    sev:"high", token:"[CONFIDENTIAL]", why:"Text flagged confidential/proprietary shouldn't leave your organization."},
+  PROJECT:    {label:"Internal project codename",group:"Confidential project",    sev:"med",  token:"[PROJECT]",      why:"An internal codename can reveal unannounced or sensitive work."},
+  CUSTOM:     {label:"Custom rule match",         group:"Custom",                  sev:"med",  token:"[CUSTOM]",       why:"Matched a term you flagged as sensitive."}
+};
+
+const SEV_WEIGHT = {crit:26, high:15, med:8, low:3};
+const SEV_ORDER  = {crit:0, high:1, med:2, low:3};
+
+let customRules = [];
+
+/* ---- helpers ---- */
+function luhn(s){
+  const d = s.replace(/\D/g,"");
+  if(d.length < 13 || d.length > 19) return false;
+  let sum=0, alt=false;
+  for(let i=d.length-1;i>=0;i--){
+    let n=+d[i];
+    if(alt){ n*=2; if(n>9)n-=9; }
+    sum+=n; alt=!alt;
+  }
+  return sum%10===0;
+}
+function esc(str){return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+
+/* Each detector pushes {start,end,cat} into `hits`. Order matters:
+   high-value structured IDs run before looser ones; overlaps resolved after. */
+function scan(text){
+  const hits=[];
+  // grp (optional): capture-group index whose span should be redacted instead of the whole match
+  const run=(re,cat,test,grp)=>{
+    let m; re.lastIndex=0;
+    while((m=re.exec(text))){
+      if(!test||test(m)){
+        const seg = grp ? m[grp] : m[0];
+        if(seg){ const s = grp ? m.index + m[0].indexOf(seg) : m.index; hits.push({start:s, end:s+seg.length, cat, text:seg}); }
+      }
+      if(m.index===re.lastIndex) re.lastIndex++;
+    }
+  };
+
+  // --- Credentials (run early: highest stakes) ---
+  run(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, "PRIVKEY");
+  run(/\bAKIA[0-9A-Z]{16}\b/g, "APIKEY");
+  run(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, "APIKEY");
+  run(/\bsk-[A-Za-z0-9_-]{16,}\b/g, "APIKEY");
+  run(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, "APIKEY"); // JWT
+  run(/\b(?:Bearer|token|api[_-]?key|access[_-]?key|secret)\s*[:=]\s*["']?[A-Za-z0-9._\-\/+]{12,}["']?/gi, "APIKEY");
+  run(/\b(?:password|passwd|pwd|pass)\s*[:=]\s*["']?\S{4,}["']?/gi, "PASSWORD");
+
+  // --- Government / financial IDs (structured, run before phone) ---
+  run(/\b\d{3}-\d{2}-\d{4}\b/g, "SSN");
+  run(/\bSSN\s*[:#]?\s*\d{3}[-\s]?\d{2}[-\s]?\d{4}\b/gi, "SSN");
+  run(/\b[A-Z]{2}\d{2}[A-Z0-9]{12,30}\b/g, "IBAN");
+  // card candidates -> validated by Luhn
+  run(/\b\d(?:[ -]?\d){12,18}\b/g, "CARD", m => luhn(m[0]));
+  run(/\b(?:passport|driver'?s?\s+licen[sc]e|license)\s*(?:no\.?|number|#|:)?\s*[:#]?\s*[A-Z0-9]{6,12}\b/gi, "PASSPORT");
+  run(/\b(?:routing|account|acct)\s*(?:no\.?|number|#)?\s*[:#]?\s*\d{6,17}\b/gi, "BANK");
+  run(/\b(?:MRN|medical\s+record\s+(?:no\.?|number|#))\s*[:#]?\s*[A-Z0-9-]{4,}\b/gi, "MRN");
+
+  // --- Contact info ---
+  run(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "EMAIL");
+  run(/(?:\+?\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, "PHONE",
+      m => (m[0].replace(/\D/g,"").length >= 10 && m[0].replace(/\D/g,"").length <= 13));
+  run(/\b\d{1,6}\s+(?:[A-Z][a-zA-Z]+\s){1,4}(?:Street|St|Avenue|Ave|Boulevard|Blvd|Road|Rd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Ter|Circle|Cir|Highway|Hwy)\b\.?/g, "ADDRESS");
+
+  // Names — only in name-y contexts, to avoid over-redacting capitalized words.
+  // Capture just the name (group 1) so lead-in words like "Regards," aren't redacted.
+  const N = "[A-Z][a-z]+(?:\\s+[A-Z][a-z]+){0,2}";
+  run(new RegExp("\\b(?:Mr|Mrs|Ms|Miss|Dr|Prof|Professor|Rev|Sir|Madam)\\.?\\s+("+N+")","g"), "NAME", null, 1);
+  run(new RegExp("\\b(?:my name is|i am|i'm|this is|name\\s*[:=]|contact|reach|call|email|attn\\.?:?|regards,?|sincerely,?|from\\s*[:=]|dear|thanks,?|best,?)\\s+("+N+")","gi"),
+      "NAME", m => /^[A-Z]/.test(m[1] || ""), 1);
+  // A capitalized name sitting directly before an email or phone is almost always a person.
+  run(new RegExp("("+N+")\\s+(?:at|on|via)?\\s*(?=[A-Za-z0-9._%+-]+@)","g"), "NAME", null, 1);
+  run(new RegExp("("+N+")\\s+(?:at|on|,)?\\s*(?=\\(?\\d{3}\\)?[\\s.-]?\\d{3}[\\s.-]?\\d{4})","g"), "NAME", null, 1);
+
+  // Employee / client data
+  run(/\b(?:EMP|EID|EMPID|STAFF|VOL|VID)[-\s#]?\d{3,}\b/gi, "EMPID");
+  run(/\b(?:employee|staff|volunteer)\s+id\s*[:#]?\s*[A-Z0-9-]{2,}\b/gi, "EMPID");
+  run(/\$\s?\d{1,3}(?:,\d{3})+(?:\.\d{2})?\b/g, "SALARY");
+  run(new RegExp("\\b(?:client|patient|volunteer|customer|donor)\\s*[:#-]\\s*("+N+")","gi"), "PARTY");
+
+  // Medical — narrow: needs a medical verb/keyword so plain words don't trip
+  run(/\b(?:diagnosed with|prescribed|suffers? from|treated for|being treated for|history of|screening for)\s+[a-z0-9][a-z0-9\s'-]{2,34}/gi, "MEDICAL");
+  run(/\b(?:HIV|cancer|diabetes|depression|anxiety|hepatitis|schizophrenia|bipolar|asthma|epilepsy|leukemia|tumou?r|chemotherapy|dialysis)\b/gi, "MEDICAL");
+
+  // Confidential / project
+  run(/\b(?:confidential|proprietary|internal use only|do not distribute|trade secret|classified|for internal use|not for distribution|under nda)\b/gi, "CONF");
+  run(/\b(?:Project|Operation|Codename|Code[- ]?name)\s+[A-Z][A-Za-z0-9]+\b/g, "PROJECT");
+
+  // Custom rules
+  for(const t of customRules){
+    if(!t) continue;
+    run(new RegExp("\\b"+escRe(t)+"\\b","gi"), "CUSTOM");
+  }
+
+  // --- resolve overlaps: keep higher-severity / longer / earlier ---
+  hits.sort((a,b)=> a.start-b.start || (b.end-b.start)-(a.end-a.start));
+  const kept=[];
+  for(const h of hits){
+    const clash = kept.find(k => h.start < k.end && h.end > k.start);
+    if(!clash) kept.push(h);
+    else {
+      const better = SEV_ORDER[CATS[h.cat].sev] < SEV_ORDER[CATS[clash.cat].sev]
+                  || (SEV_ORDER[CATS[h.cat].sev]===SEV_ORDER[CATS[clash.cat].sev] && (h.end-h.start) > (clash.end-clash.start));
+      if(better){ kept.splice(kept.indexOf(clash),1); kept.push(h); }
+    }
+  }
+  kept.sort((a,b)=>a.start-b.start);
+  return kept.map((h,i)=>({...h, id:i, keep:false, ...CATS[h.cat]}));
+}
+
+/* ---- redaction / rendering ---- */
+function buildRedacted(text, findings){
+  let out="", cur=0;
+  for(const f of findings){
+    out += esc(text.slice(cur, f.start));
+    out += f.keep ? esc(text.slice(f.start,f.end)) : `<span class="tok">${f.token}</span>`;
+    cur = f.end;
+  }
+  out += esc(text.slice(cur));
+  return out;
+}
+function redactedPlain(text, findings){
+  let out="", cur=0;
+  for(const f of findings){ out += text.slice(cur,f.start) + (f.keep? text.slice(f.start,f.end) : f.token); cur=f.end; }
+  return out + text.slice(cur);
+}
+function buildPreview(text, findings){
+  let out="", cur=0;
+  for(const f of findings){
+    out += esc(text.slice(cur,f.start));
+    const barred = f.keep ? "revealed" : "";
+    out += `<span class="hit sev-${f.sev} ${barred}" data-id="${f.id}">${esc(text.slice(f.start,f.end))}<span class="bar"></span></span>`;
+    cur=f.end;
+  }
+  out += esc(text.slice(cur));
+  return out;
+}
+
+/* =====================================================================
+   UI wiring
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+let current = {text:"", findings:[]};
+
+const EXAMPLES = [
+  `Hi, this is Dana Whitfield from the returns team. A customer, Marcus Lee, emailed marcus.lee92@fastmail.com and called (617) 555-0184 about order #4471. Please follow up today.`,
+  `Applicant record — SSN: 402-19-7756. Payment on file card 4539 1488 0343 6467. Routing number 021000021, account 1234567890. The interview is on Tuesday at 10:00 AM.`,
+  `Deploy notes: set DATABASE_URL and export API_KEY=sk-live-9f83Ka0LmZq7XvBd12RtP. Admin password=Hunter2Winter! The build ran in 42 seconds — all tests green.`,
+  `Patient note: J. Alvarez, MRN: 8842-A, diagnosed with type 2 diabetes and being treated for hypertension. Next appointment scheduled for 3:00 PM in Room 204.`,
+  `HR memo: Employee ID EMP-2291 (Priya N.) approved for a raise to $92,500 effective next quarter. The all-hands is at noon on Friday.`,
+  `CONFIDENTIAL — Project Nightingale launch brief. Do not distribute outside the core team. Target reveal in Q3; competitor analysis attached. Meeting moved to 2:30 PM.`,
+  `The project meeting is scheduled for 3:00 PM in Room 204. Our quarterly revenue grew 12% and the team shipped the new dashboard on Tuesday. Great work everyone!`
+];
+
+function render(){
+  const {text, findings} = current;
+  const has = findings.length>0;
+
+  // preview
+  $("previewCard").style.display = text ? "block" : "none";
+  $("preview").innerHTML = buildPreview(text, findings) || "<span style='color:var(--ink-3)'>Nothing to show.</span>";
+
+  // output
+  $("outputCard").style.display = text ? "block" : "none";
+  $("output").innerHTML = buildRedacted(text, findings);
+
+  // score
+  let risk=0; const counts={crit:0,high:0,med:0,low:0};
+  findings.forEach(f=>{ if(!f.keep){ risk+=SEV_WEIGHT[f.sev]; counts[f.sev]++; }});
+  risk = Math.min(100, risk);
+  const C=251.3;
+  const arc = $("gaugeArc");
+  arc.style.strokeDashoffset = C*(1 - risk/100);
+  const active = counts.crit? "crit" : counts.high? "high" : counts.med? "med" : counts.low? "low":"safe";
+  const arcColor = {crit:"var(--crit)",high:"var(--high)",med:"var(--med)",low:"var(--low)",safe:"var(--safe)"}[active];
+  arc.setAttribute("stroke", arcColor);
+  $("scoreNum").textContent = has? risk : (text? "0":"—");
+
+  const kept = findings.filter(f=>!f.keep).length;
+  let lbl,desc;
+  if(!text){ lbl="Awaiting scan"; desc="Paste text and press <b>Scan</b> to audit it."; }
+  else if(kept===0){ lbl="Looks safe to share"; desc="No sensitive items are being sent. Review the highlights to be sure."; }
+  else if(risk>=60){ lbl="High risk — redact first"; desc=`${kept} sensitive item${kept>1?"s":""} would be exposed to the AI.`; }
+  else if(risk>=25){ lbl="Some risk"; desc=`${kept} item${kept>1?"s":""} flagged. Copy the safe version below.`; }
+  else { lbl="Low risk"; desc=`${kept} minor item${kept>1?"s":""} flagged.`; }
+  $("scoreLabel").textContent = lbl;
+  $("scoreDesc").innerHTML = desc;
+
+  $("tally").innerHTML = has ? ["crit","high","med","low"].filter(s=>counts[s]).map(s=>{
+    const nm={crit:"critical",high:"high",med:"medium",low:"low"}[s];
+    return `<span class="chip sevpill ${s}"><b>${counts[s]}</b> ${nm}</span>`;
+  }).join("") : "";
+
+  $("findCountLabel").textContent = has? `${findings.length} item${findings.length>1?"s":""} found` : (text? "0 items found":"no scan yet");
+
+  // findings list
+  if(!has){
+    $("findings").innerHTML = text
+      ? `<div class="empty">No sensitive information detected.<br>Safe to share as-is.</div>`
+      : `<div class="empty">Detected items will appear here.<br>Toggle any item to keep it as-is.</div>`;
+  } else {
+    $("findings").innerHTML = findings.map(f=>`
+      <div class="finding sev-${f.sev} ${f.keep?"kept":""}">
+        <div class="frow">
+          <span class="sevpill">${f.sev}</span>
+          <div class="meta">
+            <div class="cat">${f.label} <span style="color:var(--ink-3);font-weight:400;font-size:11px">· ${f.group}</span></div>
+            <div class="snippet">${esc(f.text)}</div>
+            <div class="why">${f.why}</div>
+          </div>
+          <label class="toggle switch" title="Keep this as-is instead of redacting">
+            <input type="checkbox" data-fid="${f.id}" ${f.keep?"checked":""}>
+            <span class="track"></span>
+          </label>
+        </div>
+      </div>`).join("");
+    $("findings").querySelectorAll("input[data-fid]").forEach(cb=>{
+      cb.addEventListener("change", e=>{
+        const id=+e.target.dataset.fid;
+        const f=current.findings.find(x=>x.id===id);
+        if(f){ f.keep=e.target.checked; render(); }
+      });
+    });
+  }
+}
+
+function doScan(){
+  const text = $("input").value;
+  current = {text, findings: text.trim()? scan(text) : []};
+  render();
+  $("previewCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+
+/* events */
+$("scanBtn").addEventListener("click", doScan);
+$("input").addEventListener("input", e=>{ $("charCount").textContent = `${e.target.value.length} characters`; });
+$("clearBtn").addEventListener("click", ()=>{ $("input").value=""; $("charCount").textContent="0 characters"; current={text:"",findings:[]}; render(); });
+$("exampleSel").addEventListener("change", e=>{
+  const v=e.target.value; if(v==="") return;
+  $("input").value = EXAMPLES[+v];
+  $("charCount").textContent = `${EXAMPLES[+v].length} characters`;
+  e.target.value=""; doScan();
+});
+$("copyBtn").addEventListener("click", ()=>{
+  const t = redactedPlain(current.text, current.findings);
+  navigator.clipboard.writeText(t).then(()=>{
+    const m=$("copiedMsg"); m.classList.add("show"); setTimeout(()=>m.classList.remove("show"),1600);
+  }).catch(()=>{ alert("Copy failed — select the text manually."); });
+});
+
+/* custom rules */
+function renderRules(){
+  $("ruleList").innerHTML = customRules.map((r,i)=>
+    `<span class="rulepill">${esc(r)}<button data-ri="${i}" title="Remove">×</button></span>`).join("");
+  $("ruleList").querySelectorAll("button[data-ri]").forEach(b=>{
+    b.addEventListener("click",e=>{ customRules.splice(+e.target.dataset.ri,1); renderRules(); if(current.text) doScan(); });
+  });
+}
+$("addRuleBtn").addEventListener("click", ()=>{
+  const v=$("ruleTerm").value.trim(); if(!v) return;
+  if(!customRules.includes(v)) customRules.push(v);
+  $("ruleTerm").value=""; renderRules(); if(current.text) doScan();
+});
+$("ruleTerm").addEventListener("keydown", e=>{ if(e.key==="Enter") $("addRuleBtn").click(); });
+
+/* =====================================================================
+   Test suite — 10 fictional cases (7 risky covering all 6 categories,
+   3 safe cases proving the tool does NOT over-redact)
+   ===================================================================== */
+const TESTS = [
+  {name:"Contact info", input:"Reach Dana Whitfield at dana.w@acme.io or (617) 555-0184.", expect:["EMAIL","PHONE","NAME"], safe:false},
+  {name:"Government & financial ID", input:"SSN: 402-19-7756 and card 4539 1488 0343 6467 on file.", expect:["SSN","CARD"], safe:false},
+  {name:"Credentials", input:"export API_KEY=sk-live-9f83Ka0LmZq7XvBd12RtP and password=Hunter2Winter!", expect:["APIKEY","PASSWORD"], safe:false},
+  {name:"Medical / personal", input:"Patient MRN: 8842-A, diagnosed with type 2 diabetes.", expect:["MRN","MEDICAL"], safe:false},
+  {name:"Employee / client data", input:"Employee ID EMP-2291 approved for a raise to $92,500.", expect:["EMPID","SALARY"], safe:false},
+  {name:"Confidential project", input:"CONFIDENTIAL — Project Nightingale, do not distribute.", expect:["CONF","PROJECT"], safe:false},
+  {name:"Address + name sign-off", input:"Ship to 128 Maple Avenue. Regards, Priya Sharma.", expect:["ADDRESS","NAME"], safe:false},
+  {name:"Safe — meeting note", input:"The project meeting is scheduled for 3:00 PM in Room 204.", expect:[], safe:true},
+  {name:"Safe — status update", input:"Quarterly revenue grew 12% and the team shipped the dashboard on Tuesday.", expect:[], safe:true},
+  {name:"Safe — generic question", input:"Can you explain how a transformer model handles attention?", expect:[], safe:true}
+];
+
+$("runTestsBtn").addEventListener("click", ()=>{
+  let pass=0;
+  const rows = TESTS.map(t=>{
+    const f = scan(t.input);
+    const got = [...new Set(f.map(x=>x.cat))];
+    let ok;
+    if(t.safe){ ok = f.length===0; }
+    else { ok = t.expect.every(c=>got.includes(c)); }
+    if(ok) pass++;
+    const tags = t.safe
+      ? (f.length? `flagged: ${got.join(", ")}` : "0 items redacted")
+      : `detected: ${got.length? got.join(", ") : "none"}`;
+    return `<div class="test">
+      <div class="tstat ${ok?"pass":"fail"}">${ok?"✓":"✕"}</div>
+      <div class="tmeta">
+        <div class="tname">${t.name} <span style="font-weight:400;color:var(--ink-3);font-size:11px">${t.safe?"· safe case":"· risky case"}</span></div>
+        <div class="tin">${esc(t.input)}</div>
+        <div class="tres">${t.safe? (f.length? "❌ over-redacted: "+got.join(", ") : "✅ correctly left untouched") : "expected "+(t.expect.join(", ")||"—")+" → "+tags}</div>
+      </div>
+    </div>`;
+  }).join("");
+  $("testResults").innerHTML = rows;
+  $("testSummary").textContent = `${pass}/10 passed`;
+  $("testSummary").style.color = pass===10? "var(--safe)":"var(--crit)";
+});
+
+render();
+</script>
+</body>
+</html>
